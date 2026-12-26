@@ -9,6 +9,11 @@ import { changedNothing } from "#src/shared/max/v8-warning-capture.ts";
 import { provedUnchangedRequest } from "#src/tools/shared/write-pipeline/tests/helpers/proved-unchanged-request.ts";
 import { requestNode } from "#src/live-api-adapter/protocols/node-request-v8-protocol.ts";
 import { livePath } from "#src/shared/live-api-path-builders.ts";
+import { children } from "#src/test/mocks/mock-live-api.ts";
+import {
+  hasRememberedValue,
+  rememberParamValue,
+} from "#src/tools/shared/device/helpers/params/param-memory.ts";
 import {
   MOCK_LIVE_VERSION,
   type RegisteredMockObject,
@@ -256,6 +261,37 @@ describe("updateDevice with a preset", () => {
     expect(rack?.set).toHaveBeenCalledWith("name", "Keys");
     expect(drift.set).not.toHaveBeenCalledWith("name", "Keys");
   });
+
+  it.each([
+    ["keeps", "didn't load", { error: "kinds differ" }, true],
+    ["drops", "loaded in place", { replaced: false }, false],
+    [
+      "drops",
+      "changed the device",
+      { error: "no", changed: true as const },
+      false,
+    ],
+    [
+      "drops",
+      "may still load",
+      { error: "slow", unfinished: true as const },
+      false,
+    ],
+  ])(
+    "%s the remembered values when the preset %s",
+    async (_verb, _case, answer, kept) => {
+      drift.properties.parameters = children("cutoff");
+      rememberParamValue("cutoff", "Cutoff", 1);
+      answerRemoteScript({ hotswaps: [{ available: true, ...answer }] });
+
+      // Only what happens to the memory matters here, not how the call ends.
+      await Promise.allSettled([
+        updateDevice({ path: "t3/d0", preset: "AG Bass" }),
+      ]);
+
+      expect(hasRememberedValue("cutoff")).toBe(kept);
+    },
+  );
 
   it("skips a lone target whose preset didn't load", async () => {
     answerRemoteScript({

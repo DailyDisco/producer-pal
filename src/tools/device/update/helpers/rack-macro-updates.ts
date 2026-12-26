@@ -11,6 +11,7 @@ import {
   noteTarget,
   refuseTargetWork,
 } from "#src/tools/shared/helpers/target-notes.ts";
+import { forgetParamValues } from "#src/tools/shared/device/helpers/params/param-memory.ts";
 
 // ============================================================================
 // Macro variations
@@ -128,15 +129,18 @@ function executeMacroVariationAction(
       break;
     case "load":
       device.call("recall_selected_variation");
+      forgetParamValues(device);
       break;
     case "revert":
       device.call("recall_last_used_variation");
+      forgetParamValues(device);
       break;
     case "delete":
       device.call("delete_selected_variation");
       break;
     case "randomize":
       device.call("randomize_macros");
+      forgetParamValues(device);
       break;
   }
 
@@ -476,9 +480,11 @@ export function updateABCompare(
   switch (action) {
     case "a":
       device.set("is_using_compare_preset_b", 0);
+      forgetParamValues(device);
       break;
     case "b":
       device.set("is_using_compare_preset_b", 1);
+      forgetParamValues(device);
       break;
     case "save":
       device.call("save_preset_to_compare_ab_slot");

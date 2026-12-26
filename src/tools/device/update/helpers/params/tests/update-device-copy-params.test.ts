@@ -4,6 +4,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { deleteMockObject } from "#src/test/mocks/mock-registry.ts";
 import {
+  hasRememberedValue,
+  rememberParamValue,
+} from "#src/tools/shared/device/helpers/params/param-memory.ts";
+import {
   type RegisteredMockObject,
   livePath,
   mockNonExistentObjects,
@@ -89,6 +93,24 @@ describe("updateDevice - copyParamsFrom", () => {
       }),
     );
     expect(getMockWrites()).toStrictEqual([]);
+  });
+
+  it("keeps the target's remembered values when nothing changes", () => {
+    registerPair([0.75, 0.25, 0.5], [0.75, 0.25, 0.5]);
+    rememberParamValue("102-p0", "Threshold", 1);
+
+    copyOnto("102");
+
+    expect(hasRememberedValue("102-p0")).toBe(true);
+  });
+
+  it("drops the target's remembered values when the copy lands", () => {
+    registerPair([0.75, 0.25, 0.5], [0.5, 0.5, 0.5]);
+    rememberParamValue("102-p0", "Threshold", 1);
+
+    copyOnto("102");
+
+    expect(hasRememberedValue("102-p0")).toBe(false);
   });
 
   it("counts a value Max rounded in passing as a match", () => {

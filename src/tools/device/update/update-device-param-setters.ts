@@ -21,6 +21,7 @@ import {
   isSampleParam,
   unsettableSampleReason,
 } from "#src/tools/shared/device/pad-sample-messages.ts";
+import { forgetParamValues } from "#src/tools/shared/device/helpers/params/param-memory.ts";
 import { applySpecializedParamWrite } from "#src/tools/shared/device/specialized/specialized-device-registry.ts";
 import { type TargetNotes } from "#src/tools/shared/helpers/target-notes.ts";
 import { pathPrefix } from "#src/tools/shared/validation/object-path-for-api.ts";
@@ -190,6 +191,19 @@ function setOneParam(
   const pseudoParam = applySpecializedParamWrite(device, key, inputValue);
 
   if (pseudoParam != null) {
+    const [written] = pseudoParam;
+
+    // A new sample resets some of the device's params. A refused or ignored
+    // write leaves them; one that emptied the Simpler didn't.
+    if (
+      isSampleParam(key) &&
+      written != null &&
+      !("ok" in written) &&
+      typeof written.writeFailed?.(written.read()) !== "string"
+    ) {
+      forgetParamValues(device);
+    }
+
     return pseudoParam;
   }
 

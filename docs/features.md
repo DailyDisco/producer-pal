@@ -47,6 +47,10 @@ the loop.
 - **Session view**: create scenes, capture what's playing into a new one, and
   give a scene its own tempo and time signature.
   [Scene tools →](/features/tools#scene-tools)
+- **Your own tweaks**: if a device setting, fader, pan or send that Producer Pal
+  set has a different value the next time the AI reads or writes it, the AI is
+  told what it set and what is there now. It stays quiet for a track that is
+  playing from Session.
 - **Devices and instruments**: add and control native Live instruments and
   effects, build Drum Racks and Simpler instruments from samples, move devices
   into racks, and drive macro variations. Third-party VST/AU plug-ins can be

@@ -6,6 +6,17 @@ import {
   isParamEnabled,
 } from "#src/tools/shared/device/helpers/param-writing.ts";
 import {
+  changedBeforeWriteDetail,
+  hasRememberedValue,
+  lastSetIfChanged,
+  rememberParamValue,
+} from "#src/tools/shared/device/helpers/params/param-memory.ts";
+import {
+  type PublishedValue,
+  publishedReadBack,
+} from "#src/tools/shared/helpers/read-back-comparison.ts";
+import { roundGainDb } from "#src/tools/shared/helpers/rounding.ts";
+import {
   type ReturnTrackInfo,
   readReturnTrackInfo,
 } from "#src/tools/shared/sends/return-track-info.ts";
@@ -216,14 +227,40 @@ function writeTrackSend(track: LiveAPI, send: ResolvedSend): SendResult {
     );
   }
 
+  const changedBefore = changedSinceLastWrite(target);
   const overrode = overridesAutomation(target, () => {
     target.set("display_value", send.gainDb);
   });
+  const entry = readSendBack(target, send.name, send.returnId, send.gainDb);
+
+  rememberParamValue(target.id, "send", entry.gainDb);
 
   return withDetail(
-    readSendBack(target, send.name, send.returnId, send.gainDb),
-    overrode ? AUTOMATION_OVERRIDDEN : undefined,
+    withDetail(entry, overrode ? AUTOMATION_OVERRIDDEN : undefined),
+    changedBefore,
   );
+}
+
+/**
+ * What to say when a send about to be written no longer holds what Producer Pal
+ * left there.
+ * @param send - The send DeviceParameter
+ * @returns The detail, or undefined
+ */
+function changedSinceLastWrite(send: LiveAPI): string | undefined {
+  if (!hasRememberedValue(send.id)) {
+    return undefined;
+  }
+
+  const found: PublishedValue | undefined = publishedReadBack(
+    send.getProperty("display_value"),
+    roundGainDb,
+  );
+  const lastSet = lastSetIfChanged(send.id, "send", found);
+
+  return lastSet === undefined
+    ? undefined
+    : `gainDb ${changedBeforeWriteDetail(found, lastSet)}`;
 }
 
 /**

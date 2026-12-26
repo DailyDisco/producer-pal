@@ -183,6 +183,29 @@ client is measured (`evals/schema-compat`, `unset-optionals`).
   unknown (0, as while the track plays from Session) stay silent. Writes to a
   fresh object, such as a copy, never have a lane. Writes that move many
   parameters at once (a macro variation, an A/B swap, a preset) are not checked.
+- **A value changed since Producer Pal wrote it says so.** A write remembers
+  what it left on a device param, and on a track's volume, pan and sends
+  (`param-memory.ts`). If a later read or write finds another value, the entry
+  gets a `detail`. It states a difference, not a cause: a hand edit, undo and a
+  clip envelope look alike.
+  - A read with values says `differs from the -3 dB Producer Pal last set`,
+    every time until the param is written again or returns to that value. The
+    mixer read puts a send's on the send's entry and names the field for volume
+    and pan (`gainDb differs from ...`).
+  - A write says
+    `was -1.5 dB before this write, not the -3 dB Producer Pal last set`, and
+    goes ahead.
+  - Silent while arrangement automation drives the param (`automation_state` 1)
+    or a rack macro owns it (`is_enabled` 0). Also silent while the track plays
+    from Session, where `automation_state` reads 0 and a clip envelope can't be
+    told from a hand edit.
+  - The device's memory is dropped by a preset, an A/B swap, a macro variation
+    recall or randomize, a device action, `copyParamsFrom`, or a `sample` write,
+    which can move many values at once. A refused or ignored write drops
+    nothing.
+  - The memory holds the latest 1000 writes, shared by every client, and lasts
+    until the device reloads (opening another Set does). Chain mixers and hosted
+    plug-in (`h`) params aren't tracked.
 - **A write that shifts other objects' paths** gets no per-call warning. The
   tool description says once that inserting, deleting or duplicating shifts
   later siblings. A deleted object's result path is its address from before the

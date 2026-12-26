@@ -26,6 +26,10 @@ import {
   roundPan,
 } from "#src/tools/shared/helpers/rounding.ts";
 import {
+  changedSinceDetail,
+  lastSetIfChanged,
+} from "#src/tools/shared/device/helpers/params/param-memory.ts";
+import {
   processAvailableRouting,
   processCurrentRouting,
 } from "#src/tools/track/helpers/track-routing.ts";
@@ -35,6 +39,8 @@ interface SendInfo {
   return: string;
   /** Omitted when no return track lines up with this send */
   returnId?: string;
+  /** Set when the level has changed since Producer Pal's last write */
+  detail?: string;
 }
 
 interface MixerResult {
@@ -227,13 +233,19 @@ export function readMixerProperties(
     }
   }
 
+  // Before the sends join the list: they say so on their own entries.
+  addChangedSinceWrite(result, automatable);
+
   const sends = mixer.getChildren("sends");
 
   if (sends.length > 0) {
     const returns = returnTracks ?? readReturnTrackInfo();
 
     if (sends.length !== returns.length) {
-      result.detail = `send count (${sends.length}) doesn't match return track count (${returns.length})`;
+      result.detail = joinDetails([
+        result.detail,
+        `send count (${sends.length}) doesn't match return track count (${returns.length})`,
+      ]);
     }
 
     result.sends = sends.map((send, i) => {
@@ -242,11 +254,17 @@ export function readMixerProperties(
 
       automatable.push([`send ${returnName}`, send]);
 
+      const gainDb = readGainDb(send);
+      const lastSet = lastSetIfChanged(send.id, "send", gainDb);
+
       return {
-        gainDb: readGainDb(send),
+        gainDb,
         return: returnName,
         // Names collide and get renamed, so the id is what a write quotes back.
         ...(info == null ? {} : { returnId: info.id }),
+        ...(lastSet === undefined
+          ? {}
+          : { detail: `gainDb ${changedSinceDetail(lastSet)}` }),
       };
     });
   }
@@ -254,6 +272,28 @@ export function readMixerProperties(
   addAutomation(result, track, automatable);
 
   return result;
+}
+
+/**
+ * Say which volume and pan fields no longer hold what Producer Pal left there.
+ * @param result - Mixer result to add a `detail` to
+ * @param fields - Each mixer field's name with its parameter
+ */
+function addChangedSinceWrite(
+  result: MixerResult,
+  fields: Array<[string, LiveAPI]>,
+): void {
+  for (const [field, param] of fields) {
+    const current = result[field as "gainDb" | "pan" | "leftPan" | "rightPan"];
+    const lastSet = lastSetIfChanged(param.id, field, current);
+
+    if (lastSet !== undefined) {
+      result.detail = joinDetails([
+        result.detail,
+        `${field} ${changedSinceDetail(lastSet)}`,
+      ]);
+    }
+  }
 }
 
 /**

@@ -26,6 +26,7 @@ import {
 import { type MappedMacros } from "#src/tools/shared/device/rack-macro-mappings.ts";
 import { applySpecializedActions } from "#src/tools/shared/device/specialized/specialized-device-registry.ts";
 import { type ActionResult } from "#src/tools/shared/device/specialized/specialized-device-types.ts";
+import { forgetParamValues } from "#src/tools/shared/device/helpers/params/param-memory.ts";
 import { setParamValues } from "../update-device-param-setters.ts";
 import { type SettledParams } from "./call/simpler-pitch-bend.ts";
 import {
@@ -195,6 +196,9 @@ export function updateDeviceProperties(
   // An action that ran has no detail; one that found nothing to do has.
   if (actionResults.some((result) => !("detail" in result))) {
     noteLanded(notes, "actions");
+    // An action can rewrite many params. The ones this call wrote are
+    // remembered again at the end.
+    forgetParamValues(target);
   }
 
   if (abCompare != null) {

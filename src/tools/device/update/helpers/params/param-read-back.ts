@@ -10,6 +10,7 @@ import {
   differsAtPublishedResolution,
   readBackDetail,
 } from "#src/tools/shared/helpers/read-back-comparison.ts";
+import { rememberParamValue } from "#src/tools/shared/device/helpers/params/param-memory.ts";
 import { isParamInactiveBySpecialized } from "#src/tools/shared/device/specialized/specialized-device-registry.ts";
 import {
   failUnreplacedEntries,
@@ -102,7 +103,14 @@ export function refreshParamValues(outcomes: ParamOutcome[]): ParamResult[] {
 function readWrittenParam(entry: WrittenParam): ParamValueResult | LandedParam {
   const param = LiveAPI.from(entry.id);
   const read = readParameter(param);
-  const result = writtenResult(entry, read.value, read.display);
+  let result = writtenResult(entry, read.value, read.display);
+
+  // What this call leaves behind, for a later read or write to compare with.
+  rememberParamValue(entry.id, String(read.name), read.value);
+
+  if (entry.changedBefore != null) {
+    result = withDetail(result, entry.changedBefore);
+  }
 
   return inactiveInMode(param, read)
     ? withDetail(result, INACTIVE_PARAM_DETAIL)

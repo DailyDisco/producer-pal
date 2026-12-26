@@ -9,7 +9,7 @@ import { param } from "#src/tools/shared/tool-framework/modal-config.ts";
 export const toolDefReadDevice = defineTool("ppal-read-device", {
   title: "Read Device",
   description:
-    "Read information about a device, chain, or drum pad by ID or path. Returns overview by default. Use include to add detail.",
+    "Read information about a device, chain, or drum pad by ID or path. Returns overview by default. Use include to add detail. A param's `detail` notes a value that differs from the one Producer Pal last set (the user may have changed it, so build on the new value).",
 
   annotations: {
     readOnlyHint: true,

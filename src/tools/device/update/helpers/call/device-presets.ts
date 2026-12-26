@@ -10,6 +10,7 @@ import { type BrowserItem } from "#src/tools/device/create/helpers/remote-script
 import { isDeviceClass } from "#src/tools/shared/device/is-device-class.ts";
 import { isProducerPalDevice } from "#src/tools/shared/device/is-producer-pal-device.ts";
 import { type ResolvedTarget } from "./resolve-device-target.ts";
+import { forgetParamValues } from "#src/tools/shared/device/helpers/params/param-memory.ts";
 
 /**
  * What loading a target's preset did: replaced the device or kept it, or why
@@ -104,6 +105,15 @@ export async function loadPreset(
   }
 
   const swapped = await hotswapPreset(device, item, deadline, manage);
+
+  // A swap that changed the device, or still may, rewrites its params.
+  if (
+    !("error" in swapped) ||
+    swapped.changed === true ||
+    swapped.unfinished === true
+  ) {
+    forgetParamValues(device);
+  }
 
   if ("error" in swapped) {
     return { outcome: swapped };

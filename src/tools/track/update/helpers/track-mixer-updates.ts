@@ -6,13 +6,21 @@ import {
   setParamAndReadBack,
 } from "#src/tools/shared/device/helpers/param-writing.ts";
 import {
+  changedBeforeWriteDetail,
+  hasRememberedValue,
+  lastSetIfChanged,
+  rememberParamValue,
+} from "#src/tools/shared/device/helpers/params/param-memory.ts";
+import {
   type TargetNotes,
   noteLanded,
+  noteTarget,
   refuseTargetWork,
 } from "#src/tools/shared/helpers/target-notes.ts";
 import {
   type PublishedValue,
   differsAtPublishedResolution,
+  publishedReadBack,
   readBackDetail,
 } from "#src/tools/shared/helpers/read-back-comparison.ts";
 import { roundGainDb, roundPan } from "#src/tools/shared/helpers/rounding.ts";
@@ -229,6 +237,13 @@ function writeMixerParam(
     return;
   }
 
+  const found = hasRememberedValue(param.id)
+    ? publishedReadBack(param.getProperty(write.property), round)
+    : undefined;
+  // Looked up before the write, which changes what the param would compare as.
+  const lastSet =
+    found === undefined ? undefined : lastSetIfChanged(param.id, field, found);
+
   const landed = setParamAndReadBack(
     param,
     write.property,
@@ -237,6 +252,17 @@ function writeMixerParam(
     round,
     report.notes,
   );
+
+  if (landed != null) {
+    rememberParamValue(param.id, field, landed);
+
+    if (lastSet !== undefined) {
+      noteTarget(
+        report.notes,
+        `${field} ${changedBeforeWriteDetail(found, lastSet)}`,
+      );
+    }
+  }
 
   if (
     landed == null ||

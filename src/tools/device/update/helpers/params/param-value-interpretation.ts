@@ -13,8 +13,14 @@ import {
   isPanLabel,
   normalizeDivisionLabel,
   normalizePan,
+  readParameter,
   trimmedParamName,
 } from "#src/tools/shared/device/helpers/param-reading.ts";
+import {
+  changedBeforeWriteDetail,
+  hasRememberedValue,
+  lastSetIfChanged,
+} from "#src/tools/shared/device/helpers/params/param-memory.ts";
 import {
   clampedToRangeDetail,
   isDisplayCollapsed,
@@ -54,7 +60,39 @@ export function setParamValue(
 
   const found = rawValueForParam(param, inputValue, writtenText, deviceName);
 
-  return "reason" in found ? found : writeParam(param, found.raw, found.report);
+  if ("reason" in found) {
+    return found;
+  }
+
+  const changedBefore = changedSinceLastWrite(param, deviceName);
+  const outcome = writeParam(param, found.raw, found.report);
+
+  return changedBefore != null && "id" in outcome
+    ? { ...outcome, changedBefore }
+    : outcome;
+}
+
+/**
+ * What to say when a param about to be written no longer holds what Producer Pal
+ * left there. Reads the param only if it was written before.
+ * @param param - The param
+ * @param deviceName - The device's class_display_name
+ * @returns The detail, or undefined
+ */
+function changedSinceLastWrite(
+  param: LiveAPI,
+  deviceName: string | undefined,
+): string | undefined {
+  if (!hasRememberedValue(param.id)) {
+    return undefined;
+  }
+
+  const read = readParameter(param, deviceName, false);
+  const lastSet = lastSetIfChanged(param.id, String(read.name), read.value);
+
+  return lastSet === undefined
+    ? undefined
+    : changedBeforeWriteDetail(read.value, lastSet, read.unit);
 }
 
 /**

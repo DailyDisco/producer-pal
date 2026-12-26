@@ -7,6 +7,7 @@ import {
 } from "#src/tools/shared/arrangement/tracks/follows-arrangement.ts";
 import { appendDetail } from "#src/tools/shared/helpers/entry-details.ts";
 import { markSlottedParams } from "./hosted-param-slots.ts";
+import { changedSinceDetail, lastSetIfChanged } from "./param-memory.ts";
 import { readHostedParams } from "./hosted-plugin-reading.ts";
 import {
   applySpecializedInactiveStates,
@@ -64,6 +65,8 @@ export function appendParameters(
       Boolean(paramSearch) || paramOffset > 0,
     );
 
+    noteChangedSinceWrite(parameters);
+
     // Before `parameters`, so a reader meets the lists first.
     const optionLists = shareOptionLists(merged);
 
@@ -74,6 +77,24 @@ export function appendParameters(
 
   deviceInfo.parameters = merged;
   noteParamsPaged(deviceInfo, total, paramOffset);
+}
+
+/**
+ * Say on each param that no longer holds what Producer Pal left there.
+ * @param parameters - DeviceParameter entries read with values
+ */
+function noteChangedSinceWrite(parameters: Record<string, unknown>[]): void {
+  for (const entry of parameters) {
+    const lastSet = lastSetIfChanged(
+      String(entry.id),
+      String(entry.name),
+      entry.value,
+    );
+
+    if (lastSet !== undefined) {
+      appendDetail(entry, changedSinceDetail(lastSet, entry.unit));
+    }
+  }
 }
 
 /**

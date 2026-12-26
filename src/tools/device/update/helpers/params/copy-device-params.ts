@@ -25,6 +25,7 @@ import {
   noteTarget,
   refuseTargetWork,
 } from "#src/tools/shared/helpers/target-notes.ts";
+import { forgetParamValues } from "#src/tools/shared/device/helpers/params/param-memory.ts";
 
 /** A DeviceParameter whose state means a rack macro owns it. */
 const MAPPED_TO_MACRO = 2;
@@ -91,6 +92,7 @@ export function copyDeviceParams(
 
   if (plain.changed > 0 || settings.length > 0) {
     noteLanded(notes, "copyParamsFrom");
+    forgetParamValues(target);
   }
 
   if (plain.overridden.length > 0) {
@@ -182,6 +184,7 @@ function copySettings(
       skipped.push(`${setting.name}: ${failed}`);
     } else {
       noteLanded(notes, "copyParamsFrom");
+      forgetParamValues(target);
       skipped.push(`${setting.name}: ${failed.detail}`);
     }
   }
